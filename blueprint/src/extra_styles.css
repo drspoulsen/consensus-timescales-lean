@@ -1,0 +1,19 @@
+div.theorem_thmcontent {
+  border-left: .15rem solid #1d4ed8;
+}
+
+div.proposition_thmcontent {
+  border-left: .15rem solid #1d4ed8;
+}
+
+div.lemma_thmcontent {
+  border-left: .1rem solid #0f766e;
+}
+
+div.corollary_thmcontent {
+  border-left: .1rem solid #0f766e;
+}
+
+div.proof_content {
+  border-left: .08rem solid #64748b;
+}

@@ -1,0 +1,15 @@
+/.lake
+/docbuild/.lake
+/blueprint/web
+/blueprint/print
+/_site
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+__pycache__/
+.DS_Store

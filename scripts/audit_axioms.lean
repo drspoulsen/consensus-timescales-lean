@@ -1,0 +1,58 @@
+import ConsensusTimeScale
+
+/-!
+# Axiom Audit for `consensus-timescales-lean`
+
+Verifies that every main theorem in `ConsensusTimeScale` depends exclusively on
+the standard Lean 4 / Mathlib axioms (`propext`, `Classical.choice`, `Quot.sound`).
+-/
+
+-- Section 2–3: Graph Theory, Intermittent Stochastic Time Scale, and ZOH Consensus Model
+#print axioms ConsensusTimeScale.consensusTopologyMatrix_mulVec_eq
+#print axioms ConsensusTimeScale.eigenvalue_re_pos_of_hasDirectedSpanningTree
+#print axioms ConsensusTimeScale.det_ne_zero_of_hasDirectedSpanningTree
+#print axioms ConsensusTimeScale.sampleTimeScale_every_fun_isRdContinuous
+#print axioms ConsensusTimeScale.ae_unbounded_stochasticTime_of_isIID
+#print axioms ConsensusTimeScale.isProbabilityMeasure_intermittentMeasure
+#print axioms ConsensusTimeScale.integral_intermittentMeasure
+#print axioms ConsensusTimeScale.isIIDGraininess_intermittentPi
+#print axioms ConsensusTimeScale.doubleInt_zoh_exact
+#print axioms ConsensusTimeScale.consensusErrorMatrix_mulVec_eq
+#print axioms ConsensusTimeScale.consensus_error_oneStep_eq
+#print axioms ConsensusTimeScale.hasSquareIntegrable_consensusErrorMatrix_of_fourthMoment
+
+-- Section 4: Theorems 1–3, Corollary 1, Block Decoupling, and Eigenvector Instability Reduction
+#print axioms ConsensusTimeScale.theorem_1_abouKandil
+#print axioms ConsensusTimeScale.theorem_2_general_linear
+#print axioms ConsensusTimeScale.mses_iff_exists_posDef_lyap
+#print axioms ConsensusTimeScale.theorem_2_meanSquare_consensus
+#print axioms ConsensusTimeScale.one_add_mul_realInvCylinder
+#print axioms ConsensusTimeScale.one_add_smul_decayShiftedMatrix
+#print axioms ConsensusTimeScale.exp_scaled_deltaDeriv_eq
+#print axioms ConsensusTimeScale.matrixEvolution_decayShifted_eq
+#print axioms ConsensusTimeScale.isMeanSquareExponentiallyStableWithRate_zero_iff
+#print axioms ConsensusTimeScale.meanSquareSize_le_of_rate_and_lowerBound
+#print axioms ConsensusTimeScale.theorem_3_decay_rate
+#print axioms ConsensusTimeScale.theorem_3_consensus_decay_rate
+#print axioms ConsensusTimeScale.hasSquareIntegrable_decayShifted_of_bounded
+#print axioms ConsensusTimeScale.corollary_1_consensus_decay_rate
+#print axioms ConsensusTimeScale.consensus_decay_of_posDef_lyap
+#print axioms ConsensusTimeScale.exists_posDef_lyap_of_reindex
+#print axioms ConsensusTimeScale.exists_posDef_lyap_fromBlocks_zero₁₂
+#print axioms ConsensusTimeScale.exists_posDef_lyap_lowerTriangular_consensus
+#print axioms ConsensusTimeScale.matrixEvolution_consensusDecay_kronecker_eigenvector
+#print axioms ConsensusTimeScale.not_mses_with_rate_of_real_eigenvector_nondecay
+
+-- Sections 5–6: Worked Examples, Precision Refutation, and Worst-Case Contrast
+#print axioms ConsensusTimeScale.isIIDGraininess_franklinPi
+#print axioms ConsensusTimeScale.integral_franklinMeasure_eq_sum
+#print axioms ConsensusTimeScale.scalarBlock_negLyap_posDef_of_rational
+#print axioms ConsensusTimeScale.consensusBlock_negLyap_posDef_of_rational
+#print axioms ConsensusTimeScale.section6H_eq
+#print axioms ConsensusTimeScale.section6_hasDirectedSpanningTree
+#print axioms ConsensusTimeScale.section6_consensus_alpha_0_4
+#print axioms ConsensusTimeScale.section6_deterministic_maxStep_unstable
+#print axioms ConsensusTimeScale.section5_hasDirectedSpanningTree
+#print axioms ConsensusTimeScale.section5_consensus_k11_alpha_0_09
+#print axioms ConsensusTimeScale.section5_consensus_k11_alpha_0_10_false
+#print axioms ConsensusTimeScale.section5_consensus_k1_11_alpha_0_10

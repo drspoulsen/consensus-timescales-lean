@@ -1,0 +1,23 @@
+name = "consensus-timescales"
+version = "0.1.0"
+keywords = ["math", "time-scales", "stochastic", "multi-agent", "consensus"]
+defaultTargets = ["ConsensusTimeScale"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "TimeScales"
+git = "https://github.com/timescales-lean/TimeScales.git"
+rev = "v0.5.0"
+
+[[require]]
+name = "stochastic-timescales"
+git = "https://github.com/drspoulsen/stochastic-timescales-lean.git"
+rev = "f51775f925f47fc3bd3713accb1f5ce1c05682ef"
+
+[[lean_lib]]
+name = "ConsensusTimeScale"

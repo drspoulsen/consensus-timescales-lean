@@ -1,0 +1,148 @@
+name: Build, Audit & Deploy Blueprint + Docs
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: leanprover/lean-action@v1
+
+      - name: Verify zero sorrys, standard axioms, and blueprint declarations
+        run: |
+          if grep -rnE '\b(sorry|admit|axiom)\b' ConsensusTimeScale.lean ConsensusTimeScale/; then
+            echo "Forbidden token found!" >&2
+            exit 1
+          fi
+          lake env lean scripts/audit_axioms.lean
+          python3 - <<'PY'
+          import pathlib, subprocess
+          decls = [l.strip() for l in pathlib.Path("blueprint/lean_decls").read_text().splitlines() if l.strip()]
+          code = "import ConsensusTimeScale\n" + "\n".join(f"#check @{d}" for d in decls) + "\n"
+          p = subprocess.run(["lake", "env", "lean", "--stdin"], input=code, text=True, capture_output=True)
+          if p.returncode != 0:
+              print(p.stdout, p.stderr)
+              raise SystemExit(1)
+          print(f"Verified all {len(decls)} blueprint declarations.")
+          PY
+
+      - name: Build interactive leanblueprint (web + PDF)
+        if: github.event_name != 'pull_request'
+        uses: xu-cheng/texlive-action@v2
+        with:
+          docker_image: ghcr.io/xu-cheng/texlive-full:20250401
+          run: |
+            apk update
+            apk add --update make py3-pip git pkgconfig graphviz graphviz-dev gcc musl-dev
+            git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            git config --global --add safe.directory "$(pwd)"
+            python3 -m venv /tmp/bp-venv
+            source /tmp/bp-venv/bin/activate
+            pip install --upgrade pip requests wheel
+            pip install pygraphviz --config-settings="--global-option=build_ext" --config-settings="--global-option=-L/usr/lib/graphviz/" --config-settings="--global-option=-R/usr/lib/graphviz/"
+            pip install leanblueprint
+            leanblueprint pdf
+            leanblueprint web
+            mkdir -p _site/blueprint
+            cp -r blueprint/web/* _site/blueprint/
+            cp blueprint/print/print.pdf _site/blueprint/blueprint.pdf
+
+      - name: Fix permissions after Docker blueprint build
+        if: github.event_name != 'pull_request'
+        run: sudo chown -R runner:runner _site blueprint
+
+      - name: Create landing page redirect
+        if: github.event_name != 'pull_request'
+        run: |
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta http-equiv="refresh" content="0; url=blueprint/">
+            <title>Consensus on Stochastic Time Scales in Lean 4</title>
+          </head>
+          <body>
+            <p>Redirecting to <a href="blueprint/">Interactive Blueprint</a> (<a href="docs/">API Docs</a>).</p>
+          </body>
+          </html>
+          HTML
+
+      - name: Free disk space and add swap for doc-gen4
+        if: github.event_name != 'pull_request'
+        run: |
+          docker system prune -af || true
+          df -h
+          SWAP_DIR="/"
+          MNT_AVAIL=$(df -BG --output=avail /mnt 2>/dev/null | tail -1 | tr -dc '0-9' || echo 0)
+          ROOT_AVAIL=$(df -BG --output=avail / 2>/dev/null | tail -1 | tr -dc '0-9' || echo 0)
+          if [ "${MNT_AVAIL:-0}" -ge "${ROOT_AVAIL:-0}" ] && [ "${MNT_AVAIL:-0}" -ge 10 ]; then
+            SWAP_DIR="/mnt"
+            AVAIL="$MNT_AVAIL"
+          else
+            AVAIL="$ROOT_AVAIL"
+          fi
+          SWAP_GB=16
+          if [ "$AVAIL" -lt 20 ]; then
+            SWAP_GB=$((AVAIL - 4))
+          fi
+          if [ "$SWAP_GB" -ge 4 ]; then
+            SWAP_FILE="${SWAP_DIR%/}/swapfile-docgen"
+            echo "Creating ${SWAP_GB}G swapfile at ${SWAP_FILE} (${AVAIL}G free)"
+            sudo fallocate -l "${SWAP_GB}G" "$SWAP_FILE" || sudo dd if=/dev/zero of="$SWAP_FILE" bs=1M count=$((SWAP_GB * 1024)) status=none
+            sudo chmod 600 "$SWAP_FILE"
+            sudo mkswap "$SWAP_FILE"
+            sudo swapon "$SWAP_FILE"
+          fi
+          sudo sysctl -w vm.overcommit_memory=1
+          sudo sysctl -w vm.swappiness=20
+          free -h
+
+      - name: Build doc-gen4 API documentation
+        if: github.event_name != 'pull_request'
+        uses: leanprover-community/docgen-action@main
+        with:
+          api-docs: true
+          blueprint: false
+          build-page: false
+          deploy: false
+          homepage: _site
+
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

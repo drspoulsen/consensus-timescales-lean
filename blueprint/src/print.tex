@@ -1,0 +1,28 @@
+\documentclass[a4paper]{report}
+
+\usepackage{geometry}
+\usepackage{expl3}
+\usepackage{amssymb, amsthm, mathtools}
+\usepackage[unicode,colorlinks=true,linkcolor=blue,urlcolor=magenta,citecolor=blue]{hyperref}
+\usepackage[warnings-off={mathtools-colon,mathtools-overbracket}]{unicode-math}
+
+\input{macros/common}
+\input{macros/print}
+
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Mean Square Consensus of Double-Integrator Multi-Agent Systems under Intermittent Control\\
+{\large Lean 4 Formalization Blueprint (Journal of the Franklin Institute, 2019)}}
+\author{Dylan Poulsen, Michael Defoort, and Mohamed Djemai}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\input{content}
+\end{document}

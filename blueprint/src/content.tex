@@ -1,0 +1,333 @@
+\chapter{Graph Topology, Stochastic Time Scale, and Multi-Agent Error Dynamics}
+\label{ch:graph_model}
+
+This blueprint documents the Lean~4 formalization of:
+\begin{quote}
+Dylan Poulsen, Michael Defoort, and Mohamed Djemai,
+\emph{Mean square consensus of double-integrator multi-agent systems under intermittent control:
+A stochastic time scale approach},
+\emph{Journal of the Franklin Institute} 356 (2019), pp.\ 9076--9094.
+\end{quote}
+The formalization builds directly on the Archive of Formalized Time Scales core library
+\texttt{TimeScales} (\texttt{v0.5.0}) and the companion stochastic time-scales library
+\texttt{StochTimeScale} (\texttt{drspoulsen/stochastic-timescales-lean}).
+
+\section{Directed Communication Topology (Section 2.1)}
+
+\begin{definition}[Graph Laplacian, Pinning Matrix, and Combined Topology Matrix]
+\label{def:graph_matrices}
+\lean{ConsensusTimeScale.graphLaplacian, ConsensusTimeScale.leaderPinningMatrix, ConsensusTimeScale.consensusTopologyMatrix}
+\leanok
+Given an $N \times N$ follower adjacency matrix $A = [a_{ij}]$ and a leader--follower pinning
+vector $m = (m_1, \dots, m_N)$, define:
+\begin{itemize}
+  \item the graph Laplacian $L = [l_{ij}]$ by $l_{ii} = \sum_{k=1}^N a_{ik}$ and $l_{ij} = -a_{ij}$ for $i \neq j$,
+  \item the pinning matrix $M = \operatorname{diag}(m_1, \dots, m_N)$, and
+  \item the combined leader--follower topology matrix $H := L + M$.
+\end{itemize}
+\end{definition}
+
+\begin{lemma}[Action of $H = L + M$ on Difference Vectors]
+\label{lem:H_mulVec}
+\lean{ConsensusTimeScale.consensusTopologyMatrix_mulVec_eq}
+\uses{def:graph_matrices}
+\leanok
+For any loopless adjacency matrix ($a_{ii} = 0$ for all $i$) and any vector $v \in \R^N$,
+\[
+  (H v)_i = \sum_{j=1}^N a_{ij}(v_i - v_j) + m_i v_i.
+\]
+\end{lemma}
+
+\begin{definition}[Directed Spanning Tree Rooted at the Leader]
+\label{def:spanning_tree}
+\lean{ConsensusTimeScale.LeaderReachable, ConsensusTimeScale.HasDirectedSpanningTree}
+\leanok
+A follower $i$ is \emph{leader-reachable} if either $m_i > 0$ (direct edge $0 \to i$) or there
+exists a leader-reachable follower $j$ with $a_{ij} > 0$ (directed edge $j \to i$). The augmented
+digraph $\overline{\Gcal}$ has a \emph{directed spanning tree rooted at leader $0$} if every
+follower $i \in \{1,\dots,N\}$ is leader-reachable.
+\end{definition}
+
+\begin{theorem}[Right Half-Plane Spectrum and Nonsingularity of $H$]
+\label{thm:H_spectrum}
+\lean{ConsensusTimeScale.eigenvalue_re_pos_of_hasDirectedSpanningTree, ConsensusTimeScale.det_ne_zero_of_hasDirectedSpanningTree}
+\uses{def:graph_matrices, def:spanning_tree}
+\leanok
+Suppose $a_{ij} \ge 0$, $a_{ii} = 0$, $m_i \ge 0$, and $\overline{\Gcal}$ contains a directed
+spanning tree rooted at leader~$0$. Then every eigenvalue $z \in \C$ of $H = L + M$ satisfies
+$\operatorname{Re}(z) > 0$. In particular, $\det(H) \neq 0$.
+\end{theorem}
+
+\section{Discrete Stochastic Time Scales and Intermittent Distribution (Section 2.2)}
+
+\begin{proposition}[Remarks 1 and 2: rd-Continuity and Almost-Sure Unboundedness]
+\label{prop:remarks_1_2}
+\lean{ConsensusTimeScale.sampleTimeScale_every_fun_isRdContinuous, ConsensusTimeScale.ae_unbounded_stochasticTime_of_isIID}
+\leanok
+On any purely discrete sample-path time scale $\T = \{t_k\}_{k \ge 0}$, every function is
+rd-continuous. Moreover, for any i.i.d.\ graininess sequence $\{\mu_k\}$ with finite positive mean
+$\E[\mu_0] > 0$, almost every sample path satisfies $\lim_{n \to \infty} t_n = +\infty$ by the
+strong law of large numbers, yielding an unbounded-above discrete \texttt{TimeScale}.
+\end{proposition}
+
+\begin{definition}[Mixed Intermittent Graininess Distribution (eq.\ (4))]
+\label{def:intermittent_measure}
+\lean{ConsensusTimeScale.intermittentMeasure, ConsensusTimeScale.intermittentPiMeasure}
+\leanok
+For uninterrupted step size $h > 0$, probability $p \in [0, 1]$, and interruption distribution $g$,
+define the single-step mixed measure
+\[
+  \nu_{h,p,g} := p\,\delta_h + (1 - p)\,g
+\]
+and the i.i.d.\ sample-path product measure $\mathbb{P}_{h,p,g} := \bigotimes_{k=0}^\infty \nu_{h,p,g}$
+on $\R^{\N}$.
+\end{definition}
+
+\begin{proposition}[Properties of eq.\ (4)]
+\label{prop:intermittent_props}
+\lean{ConsensusTimeScale.isProbabilityMeasure_intermittentMeasure, ConsensusTimeScale.ae_le_intermittentMeasure, ConsensusTimeScale.integral_intermittentMeasure, ConsensusTimeScale.isProbabilityMeasure_intermittentPi, ConsensusTimeScale.isIIDGraininess_intermittentPi}
+\uses{def:intermittent_measure}
+\leanok
+Whenever $p \in [0, 1]$ and $g$ is a probability measure:
+\begin{enumerate}
+  \item $\nu_{h,p,g}$ and $\mathbb{P}_{h,p,g}$ are probability measures and the coordinate process
+        is i.i.d.\ (\texttt{IsIIDGraininess});
+  \item if $\mu > h$ $g$-a.s., then $\mu \ge h$ $\nu_{h,p,g}$-a.s.;
+  \item for every $g$-integrable $f : \R \to \R$, $\int f\,d\nu_{h,p,g} = p f(h) + (1 - p)\int f\,dg$.
+\end{enumerate}
+\end{proposition}
+
+\section{Double-Integrator ZOH Discretization and Error Dynamics (Section 3)}
+
+\begin{definition}[Double-Integrator Matrices (eqs.\ (3) and (5))]
+\label{def:double_int}
+\lean{ConsensusTimeScale.doubleIntA, ConsensusTimeScale.doubleIntB, ConsensusTimeScale.doubleIntAd, ConsensusTimeScale.doubleIntBd}
+\leanok
+Define the continuous-time matrices $A = \begin{bsmallmatrix}0 & 1\\ 0 & 0\end{bsmallmatrix}$,
+$B = \begin{bsmallmatrix}0\\ 1\end{bsmallmatrix}$ and the time-scale matrices
+$A_d = \begin{bsmallmatrix}0 & 1\\ 0 & 0\end{bsmallmatrix}$,
+$B_d(\mu) = \begin{bsmallmatrix}\mu / 2\\ 1\end{bsmallmatrix}$.
+\end{definition}
+
+\begin{theorem}[Exact Zero-Order-Hold Discretization (eq.\ (3) $\Rightarrow$ eq.\ (5))]
+\label{thm:zoh_exact}
+\lean{ConsensusTimeScale.expc_doubleIntA, ConsensusTimeScale.doubleInt_sampleHoldA_eq, ConsensusTimeScale.doubleInt_sampleHoldB_eq, ConsensusTimeScale.doubleInt_zoh_exact}
+\uses{def:double_int}
+\leanok
+Because $A^2 = 0$, $\operatorname{expc}(\mu A) = I + \frac{\mu}{2} A$, so
+$\operatorname{sampleHoldA}(A, \mu) = A_d$ and $\operatorname{sampleHoldB}(A, B, \mu) = B_d(\mu)$.
+By \texttt{StochTimeScale.sampleHold\_ode\_discretization}, the exact solution of
+$\dot{x} = A x + B u$ with constant input $u$ on $[t_0, t_0 + \mu]$ satisfies
+$x^\Delta(t_0) = A_d x(t_0) + B_d(\mu) u$.
+\end{theorem}
+
+\begin{definition}[Consensus Protocol (eq.\ (6)) and Compact Error Matrix (eq.\ (7))]
+\label{def:consensus_error}
+\lean{ConsensusTimeScale.gainRow, ConsensusTimeScale.consensusControl, ConsensusTimeScale.trackingError, ConsensusTimeScale.kron, ConsensusTimeScale.consensusErrorMatrix}
+\uses{def:graph_matrices, def:double_int}
+\leanok
+For feedback gain $K = [k_1\; k_2] \in \R^{1 \times 2}$, define follower $i$'s control
+$u_i = K\bigl(\sum_j a_{ij}(x_j - x_i) + m_i(x_0 - x_i)\bigr)$, the stacked tracking error
+$e_i = x_i - x_0$, and the Kronecker error-dynamics matrix
+\[
+  \Acal(\mu, K) := (I_N \otimes A_d) - (H \otimes B_d(\mu) K) \in \R^{2N \times 2N}.
+\]
+\end{definition}
+
+\begin{theorem}[Exact Derivation and $L^2$ Integrability of eq.\ (7)]
+\label{thm:error_dynamics}
+\lean{ConsensusTimeScale.consensusErrorMatrix_mulVec_eq, ConsensusTimeScale.consensus_error_oneStep_eq, ConsensusTimeScale.measurable_consensusErrorMatrix, ConsensusTimeScale.hasSquareIntegrable_consensusErrorMatrix_of_fourthMoment}
+\uses{lem:H_mulVec, thm:zoh_exact, def:consensus_error}
+\leanok
+For loopless adjacency $A$, advancing the leader and all $N$ followers by step $\mu$ under
+eqs.\ (5)--(6) yields $e(t + \mu) = (I + \mu \Acal(\mu, K)) e(t)$. Every entry of
+$\mu \mapsto \Acal(\mu, K)$ is affine (hence measurable), and any graininess distribution with
+finite fourth moment $\E[\mu^4] < \infty$ satisfies
+\texttt{HasSquareIntegrableGraininessCoefficient} for $\Acal(\cdot, K)$.
+\end{theorem}
+
+\chapter{Main Stability Criteria and Decay-Rate Transformation (Section 4)}
+\label{ch:main_theorems}
+
+\section{Theorems 1 and 2}
+
+\begin{theorem}[Theorem 1 (Abou-Kandil et al., 2003)]
+\label{thm:abou_kandil}
+\lean{ConsensusTimeScale.theorem_1_abouKandil}
+\leanok
+For $A \in \R^{n \times n}$ and a positive linear operator $\Pi$ on symmetric $n \times n$ matrices,
+there exists $X > 0$ satisfying $X - (\Lcal_A^d + \Pi)(X) > 0$ if and only if every eigenvalue of
+$A$ lies in the open unit disk and $r((\Ical - \Lcal_A^d)^{-1}\Pi) < 1$.
+\end{theorem}
+
+\begin{theorem}[Theorem 2 and Remark 4: Mean-Square Exponential Consensus (eq.\ (8))]
+\label{thm:theorem_2}
+\lean{ConsensusTimeScale.theorem_2_general_linear, ConsensusTimeScale.mses_iff_exists_posDef_lyap, ConsensusTimeScale.theorem_2_meanSquare_consensus}
+\uses{thm:error_dynamics, thm:abou_kandil}
+\leanok
+For any measurable, square-integrable $\mu$-varying system $x^\Delta = A(\mu) x$ on an i.i.d.\
+discrete stochastic time scale (and in particular for eq.\ (7) whenever $\E[\mu^4] < \infty$),
+global mean-square exponential stability is equivalent to:
+\begin{enumerate}
+  \item all eigenvalues of $I + \overline{A}$ lie in the open unit disk and
+        $r((\Ical - \Lcal_{\overline{A}})^{-1}\Pi) < 1$, and
+  \item existence of a strict symmetric Lyapunov certificate $Q > 0$ with $-S_{A(\mu)}(Q) > 0$.
+\end{enumerate}
+\end{theorem}
+
+\section{Theorem 3 and Corollary 1: Exponential Decay Rate}
+
+\begin{definition}[Real Inverse Cylinder Map and Decay-Shifted Matrix (eq.\ (10))]
+\label{def:decay_shifted}
+\lean{ConsensusTimeScale.realInvCylinder, ConsensusTimeScale.one_add_mul_realInvCylinder, ConsensusTimeScale.decayShiftedMatrix, ConsensusTimeScale.consensusDecayMatrix, ConsensusTimeScale.one_add_smul_decayShiftedMatrix}
+\uses{def:consensus_error}
+\leanok
+Define $\xi_\mu^{-1}(\alpha) := \operatorname{Re}(\operatorname{hilgerCylinderInv}(\mu, \alpha))$,
+which satisfies $1 + \mu \xi_\mu^{-1}(\alpha) = e^{\alpha \mu}$ for all $\mu, \alpha \in \R$.
+For any $\mu$-varying matrix $A(\mu)$, define
+\[
+  \Tcal(\mu; \alpha) := \xi_\mu^{-1}(\alpha) I + e^{\alpha \mu} A(\mu),
+\]
+so that $I + \mu \Tcal(\mu; \alpha) = e^{\alpha \mu}(I + \mu A(\mu))$. Specializing to
+$A(\mu) = \Acal(\mu, K)$ gives $\Tcal(\mu, K; \alpha)$ (\texttt{consensusDecayMatrix}).
+\end{definition}
+
+\begin{theorem}[Pathwise Product Rule and Exact Evolution Scaling]
+\label{thm:exp_scaling}
+\lean{ConsensusTimeScale.exp_scaled_deltaDeriv_eq, ConsensusTimeScale.matrixEvolution_decayShifted_eq}
+\uses{def:decay_shifted}
+\leanok
+Along any discrete sample-path time scale, if $e^\Delta(t_n) = A(\mu_n) e(t_n)$, then the scaled
+state $x(t) = e^{\alpha t} e(t)$ satisfies $x^\Delta(t_n) = \Tcal(\mu_n; \alpha) x(t_n)$ by
+\texttt{TimeScale.HasDeltaDerivAt.mul}. Inductively,
+\[
+  x(t_n) = e^{\alpha(t_n - t_0)} e(t_n) \qquad \text{for all } n \in \N.
+\]
+\end{theorem}
+
+\begin{definition}[Mean-Square Exponential Stability with Decay Rate Greater than $\alpha$]
+\label{def:mses_rate}
+\lean{ConsensusTimeScale.IsMeanSquareExponentiallyStableWithRate, ConsensusTimeScale.isMeanSquareExponentiallyStableWithRate_zero_iff, ConsensusTimeScale.meanSquareSize_le_of_rate_and_lowerBound}
+\leanok
+A system $e^\Delta = A(\mu) e$ is \emph{mean-square exponentially stable with decay rate greater
+than $\alpha$} if there exist $C \ge 0$ and $\rho \in (0, 1)$ such that
+$\E\bigl[\|e^{\alpha (t_n - t_0)} e(t_n)\|^2\bigr] \le C \rho^n \|x_0\|^2$ for all $x_0, n$.
+At $\alpha = 0$ this recovers ordinary MSES, and whenever $\mu_k \ge h$ a.s.\ and $\alpha \ge 0$
+it yields the explicit geometric decay bound
+$\E[\|e(t_n)\|^2] \le C (\rho e^{-2\alpha h})^n \|x_0\|^2$.
+\end{definition}
+
+\begin{theorem}[Theorem 3 and Corollary 1 (eqs.\ (10)--(11))]
+\label{thm:theorem_3_cor_1}
+\lean{ConsensusTimeScale.theorem_3_decay_rate, ConsensusTimeScale.theorem_3_consensus_decay_rate, ConsensusTimeScale.hasSquareIntegrable_decayShifted_of_bounded, ConsensusTimeScale.corollary_1_consensus_decay_rate, ConsensusTimeScale.consensus_decay_of_posDef_lyap}
+\uses{thm:theorem_2, thm:exp_scaling, def:mses_rate}
+\leanok
+For any $\alpha \in \R$, $e^\Delta = A(\mu) e$ is mean-square exponentially stable with decay rate
+greater than $\alpha$ if and only if $x^\Delta = \Tcal(\mu; \alpha) x$ is mean-square exponentially
+stable. Whenever $\mu \Tcal(\mu, K; \alpha)$ is square-integrable (automatic for bounded-support
+graininess), multi-agent consensus with decay rate $> \alpha$ is equivalent to Corollary~1's
+spectral radius condition (11), and is directly certified by any $Q > 0$ with
+$-S_{\Tcal(\mu, K; \alpha)}(Q) > 0$.
+\end{theorem}
+
+\chapter{Block-Triangular Decoupling and Eigenvector Reduction}
+\label{ch:decoupling}
+
+\begin{theorem}[Reindexing and Block Lower-Triangular Gluing]
+\label{thm:block_gluing}
+\lean{ConsensusTimeScale.exists_posDef_lyap_of_reindex, ConsensusTimeScale.exists_posDef_lyap_fromBlocks_zero₁₂}
+\uses{thm:theorem_2}
+\leanok
+Strict Lyapunov certificates are invariant under coordinate permutation (\texttt{reindex}). Moreover, if
+$A(\mu) = \begin{bsmallmatrix}A_{11}(\mu) & 0\\ A_{21}(\mu) & A_{22}(\mu)\end{bsmallmatrix}$ is
+block lower-triangular and both diagonal blocks admit strict Lyapunov certificates $Q_1, Q_2 > 0$,
+then $Q = \operatorname{diag}(Q_1, w Q_2)$ certifies the coupled system for sufficiently small
+$w > 0$.
+\end{theorem}
+
+\begin{theorem}[Lower-Triangular Consensus Decoupling into $2 \times 2$ Scalar Blocks]
+\label{thm:lower_tri_consensus}
+\lean{ConsensusTimeScale.scalarBlockMatrix, ConsensusTimeScale.scalarBlockDecayMatrix, ConsensusTimeScale.exists_posDef_lyap_lowerTriangular_consensus}
+\uses{thm:block_gluing, def:decay_shifted}
+\leanok
+If $H \in \R^{N \times N}$ is lower-triangular and each $2 \times 2$ diagonal block
+$\Tcal_{H_{ii}}(\mu, K; \alpha)$ admits a strict Lyapunov certificate, then the full
+$2N \times 2N$ consensus decay system $\Tcal(\mu, K; \alpha)$ admits a strict Lyapunov certificate.
+\end{theorem}
+
+\begin{theorem}[Real Eigenvector Invariance and Dual Instability Criterion]
+\label{thm:eig_instability}
+\lean{ConsensusTimeScale.matrixEvolution_consensusDecay_kronecker_eigenvector, ConsensusTimeScale.not_mses_with_rate_of_real_eigenvector_nondecay}
+\uses{thm:theorem_3_cor_1, thm:lower_tri_consensus}
+\leanok
+If $H v = \lambda v$ with real nonzero $v \in \R^N$ and $\lambda \in \R$, then the full
+$2N$-dimensional evolution starting at $v \otimes y_0$ stays identically equal to $v \otimes y_n$,
+where $y_n$ evolves under the $2 \times 2$ scalar block $\Tcal_\lambda(\mu, K; \alpha)$. If there
+exists $Q > 0$ with $S_{\Tcal_\lambda(\mu, K; \alpha)}(Q) \ge 0$, then
+$\E[y_n^\top Q y_n] \ge y_0^\top Q y_0 > 0$ for all $n$, refuting mean-square exponential
+consensus with decay rate $> \alpha$.
+\end{theorem}
+
+\chapter{Worked Examples, Experimental Validation, and Precision Audit (Sections 5--6)}
+\label{ch:examples}
+
+\section{Exact 11-Point Distribution and Rational Moment Reduction}
+
+\begin{definition}[Taylor Bounds and 11-Point Intermittent Distribution]
+\label{def:franklin_dist}
+\lean{ConsensusTimeScale.expTaylorLo4, ConsensusTimeScale.expTaylorHi6, ConsensusTimeScale.franklinStep, ConsensusTimeScale.franklinWeight, ConsensusTimeScale.franklinGapMeasure, ConsensusTimeScale.franklinMeasure, ConsensusTimeScale.franklinPiMeasure, ConsensusTimeScale.isIIDGraininess_franklinPi, ConsensusTimeScale.integral_franklinMeasure_eq_sum, ConsensusTimeScale.franklinUpperMoment, ConsensusTimeScale.franklinLowerMoment}
+\uses{prop:intermittent_props}
+\leanok
+Sections~5 and~6 share the exact eq.\ (4) distribution with $h = 0.1$, $p = 5/6$, and $g$ uniform
+on $\{0.2, 0.3, \dots, 1.1\}$. Using the degree-4 lower bound \texttt{expTaylorLo4} and degree-6
+upper bound \texttt{expTaylorHi6} on $[0, 1]$, expectations of $e^{2\alpha\mu}\mu^r$ reduce to
+exact rational weighted moments $U_r(\alpha)$ and $L_r(\alpha)$ for $r = 0, \dots, 4$.
+\end{definition}
+
+\begin{theorem}[Rational Moment Reduction for $2 \times 2$ and $2N \times 2N$ Blocks]
+\label{thm:moment_reduction}
+\lean{ConsensusTimeScale.scalarBlock_negLyap_posDef_of_rational, ConsensusTimeScale.consensusBlock_negLyap_posDef_of_rational}
+\uses{def:franklin_dist, thm:lower_tri_consensus}
+\leanok
+Writing $I + \mu \Acal(\mu, K) = G_0 + \mu G_1 + \mu^2 G_2$, positivity of the purely rational
+matrix $Q - \sum_{a,b=0}^2 U_{a+b}(\alpha)\, G_a^\top Q G_b$ certifies
+$-S_{\Tcal(\mu, K; \alpha)}(Q) > 0$.
+\end{theorem}
+
+\section{Section 6: 3-Follower Experimental System (Figs.\ 8--9)}
+
+\begin{theorem}[Section 6 Topology, $\alpha = 0.4$ Consensus, and Worst-Case Contrast]
+\label{thm:section_6}
+\lean{ConsensusTimeScale.section6Adj, ConsensusTimeScale.section6Pinning, ConsensusTimeScale.section6H, ConsensusTimeScale.section6H_eq, ConsensusTimeScale.section6_hasDirectedSpanningTree, ConsensusTimeScale.section6_consensus_alpha_0_4, ConsensusTimeScale.section6_deterministic_maxStep_unstable}
+\uses{thm:H_spectrum, thm:theorem_3_cor_1, thm:lower_tri_consensus, thm:moment_reduction}
+\leanok
+For the 3-follower experimental digraph of Fig.~8, $H = \begin{bsmallmatrix}1 & 0 & 0\\ -1 & 1 & 0\\ 0 & -1 & 2\end{bsmallmatrix}$
+has a directed spanning tree and is lower-triangular with eigenvalues $\{1, 1, 2\}$. Under
+\texttt{franklinPiMeasure}, the gain $K = (1, 1)$ achieves global mean-square exponential consensus
+with decay rate $> 0.4$ (and satisfies eq.\ (11)). By contrast, at the worst-case deterministic
+step $\mu_{\max} = 1.1$, $I + 1.1\,\Acal(1.1, (1, 1))$ has a real eigenvalue
+$(-141 - \sqrt{19481})/200 < -7/5 < -1$, proving deterministic instability (Fig.~9(b)).
+\end{theorem}
+
+\section{Section 5: 9-Follower Directed Graph and Precision Audit (Figs.\ 2--3)}
+
+\begin{theorem}[Section 5 Topology, $\alpha = 0.09$ Certification, $\alpha = 0.10$ Refutation, and $K = (1, 1.1)$ Repair]
+\label{thm:section_5}
+\lean{ConsensusTimeScale.section5Adj, ConsensusTimeScale.section5Pinning, ConsensusTimeScale.section5H, ConsensusTimeScale.section5_hasDirectedSpanningTree, ConsensusTimeScale.section5HCyc, ConsensusTimeScale.section5HTail, ConsensusTimeScale.section5Order, ConsensusTimeScale.section5_consensus_k11_alpha_0_09, ConsensusTimeScale.section5_consensus_k11_alpha_0_10_false, ConsensusTimeScale.section5_consensus_k1_11_alpha_0_10}
+\uses{thm:H_spectrum, thm:theorem_3_cor_1, thm:block_gluing, thm:lower_tri_consensus, thm:eig_instability, thm:moment_reduction}
+\leanok
+The 9-follower digraph of Fig.~2 has a directed spanning tree and decomposes under
+\texttt{section5Order} into a $3 \times 3$ cycle block $H_{\mathrm{cyc}}$ on $\{1, 2, 3\}$ and a
+$6 \times 6$ lower-triangular tail with diagonal entries $\{1, 2, 1, 1, 1, 1\}$. Under
+\texttt{franklinPiMeasure}:
+\begin{enumerate}
+  \item $K = (1, 1)$ achieves global mean-square exponential consensus with decay rate $> 0.09$;
+  \item $K = (1, 1)$ does \emph{not} achieve decay rate $> 0.10$ (the 3-cycle eigenvalue
+        $\lambda_0 \in (0.24512, 0.24513)$ solving $\lambda^3 - 4\lambda^2 + 5\lambda - 1 = 0$
+        has $2 \times 2$ adjoint Perron value $\approx 1.00187 > 1$, so the exact threshold at
+        $(1, 1)$ is $\alpha^* \approx 0.0952 < 0.10$, matching Fig.~3 where $(1, 1)$ lies just
+        outside the $\alpha = 0.1$ contour);
+  \item increasing $k_2$ slightly to $K = (1, 1.1)$ moves inside the $\alpha = 0.1$ contour and
+        achieves global mean-square exponential consensus with decay rate $> 0.10$.
+\end{enumerate}
+\end{theorem}
