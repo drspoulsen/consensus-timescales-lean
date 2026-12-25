@@ -1,0 +1,418 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% Highlight formalization-driven corrections and clarifications in blue
+\newcommand{\corr}[1]{{\color{blue}#1}}
+\newcommand{\corrrel}[1]{\mathrel{\color{blue}#1}}
+
+% Theorem-like environments matching the numbering of Poulsen, Defoort & Djemai (2019)
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\DeclareMathOperator{\diag}{diag}
+\newcommand{\E}{\mathrm{E}}
+
+\title{Mean square consensus of double-integrator multi-agent systems under intermittent control: A stochastic time scale approach}
+
+\author{Dylan Poulsen\thanks{Department of Mathematics, Washington College, 300 Washington Avenue, Chestertown, MD 21620-5129, United States. E-mail: \texttt{dpoulsen2@washcoll.edu}.},
+Michael Defoort\thanks{Universit\'e Polytechnique Hauts-de-France, LAMIH, CNRS UMR 8201, Valenciennes 59313, France.},
+Mohamed Djemai\footnotemark[2]}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\noindent\textit{\small Unformatted minimally corrected edition of D.~Poulsen, M.~Defoort, and M.~Djemai, ``Mean square consensus of double-integrator multi-agent systems under intermittent control: A stochastic time scale approach,'' \emph{Journal of the Franklin Institute} 356(16) (2019), pp.~9076--9094, DOI: \href{https://doi.org/10.1016/j.jfranklin.2019.07.011}{\nolinkurl{10.1016/j.jfranklin.2019.07.011}}. Formalization-driven corrections and clarifications identified during the Lean~4 verification (\href{https://github.com/drspoulsen/consensus-timescales-lean}{\nolinkurl{github.com/drspoulsen/consensus-timescales-lean}}) are shown in \corr{blue}. Published figures are omitted here; see the Version of Record at the DOI above.}
+
+\begin{abstract}
+We consider the leader--follower consensus problem for a multi-agent system where information is exchanged only on a non-uniform discrete stochastic time domain. For a second-order multi-agent system subject to intermittent information exchange, we model the tracking error dynamics as a $\mu$-varying linear system on a discrete stochastic time scale, where $\mu$ is the graininess operator. Based on a Lyapunov operator and a positive perturbation operator on the space of symmetric matrices, we derive necessary and sufficient conditions to design a decentralized consensus protocol. This protocol allows us to cast the mean-square exponential consensus problem within the framework of dynamic equations on stochastic time scales. We establish some theoretical results which allow for the computation of the control gain matrix which guarantees the mean-square exponential stability with a given decay rate for the error dynamics. To show the effectiveness of the theoretical results, some simulation and experimental results on multi-robot systems have been performed.
+\end{abstract}
+
+\section{Introduction}
+
+Cooperative control of multi-agent systems (MAS) has received a significant attention in the last years due to its practical interest in various engineering fields such as flocking~\cite{ref1,ref2}, formation control~\cite{ref3,ref4}, consensus~\cite{ref5}, network synchronization~\cite{ref6}, data fusion~\cite{ref7}. Among them, the consensus problem, whose objective is to derive control protocols such that the agent states reach a common value using the neighboring agents' information has been well-studied~\cite{ref8,ref9}.
+
+Several controllers have been derived to solve the consensus problem for continuous-time~\cite{ref10,ref11} or uniform discrete-time multi-agent systems~\cite{ref12,ref13,ref14,ref15}. However, in practice, the time domain is neither continuous nor uniformly discrete. This is the case, for instance, when relative local information is exchanged between agents over some disconnected time intervals due to obstacles, limitation of sensing ranges or sensor failures. Hence, the consensus problem under intermittent information transmissions has been recently investigated by many researchers. This problem was studied for second-order MAS using time varying delays~\cite{ref16}, the algebraic connectivity of the communication topology~\cite{ref17}, a common Lyapunov function~\cite{ref18}, the delayed-input approach~\cite{ref19}. In~\cite{ref20,ref21}, the consensus tracking problem of multi-agent systems with Lipschitz-type dynamics has been investigated in the case of switching directed topologies. In~\cite{ref22}, some sufficient conditions were proposed to achieve exponential consensus in the case of intermittent information transmissions. However, in~\cite{ref22}, the stability conditions are mainly based on the maximum time of the communication failures, leading to some conservatism.
+
+In the previously mentioned works, the communication topology is given in a deterministic framework. Nevertheless, due to intermittent information transmissions, the topology can be modeled in a stochastic framework using Markovian switching model for instance. Therefore, based on the stochastic properties of the communication failures, several works investigated the consensus problem in the presence of stochastic topologies. In particular, this problem was studied for first-order~\cite{ref23,ref24}, second-order~\cite{ref25,ref26} and high-order MAS~\cite{ref27,ref28}. However, the Markov chain approach usually assumes finitely many states for the sake of the transition matrix. Furthermore, these works require the connection probabilities between each agent. To overcome these limitations, the consensus problem under intermittent information transmissions will be studied under the time scale framework in this paper.
+
+Time scale theory was introduced in~\cite{ref29} to unify the theories of discrete-time and continuous-time dynamical systems. It is also an interesting tool to extend these theories to more general classes of dynamical systems~\cite{ref30,ref31}. In recent years, this theory has been gaining attention in the stability analysis of linear~\cite{ref32,ref33}, quasilinear~\cite{ref34}, switched systems~\cite{ref35}, stabilization problem~\cite{ref36,ref37}, Kalman filtering~\cite{ref38}, observability and reachability problems~\cite{ref39} on time scales. The consensus problem was investigated using the time scale theory for first-order MAS in~\cite{ref40} and high-order MAS~\cite{ref41}. It was extended to synchronization of delayed networks in~\cite{ref42} and consensus under intermittent transmissions in~\cite{ref22}. In these papers, the time scale is deterministic and fixed. However, in practice, the communication failures are stochastic by nature. Hence, it appears natural to model the consensus problem under intermittent information transmissions using stochastic time scale.
+
+Motivated by Poulsen et al.~\cite{ref43} which investigates the stability analysis of a dynamic equation on a stochastic discrete-time scale given by the probability distribution of the time steps, we derive new necessary and sufficient conditions to establish the mean-square consensus of second-order MAS in the case of intermittent information transmissions. The contributions are as follows. First, a new formulation of the consensus problem under intermittent information transmissions is proposed using stochastic time scale theory. Contrary to the use of Markov chains, it is not assumed that there are only a finite number of transitions. Furthermore, the only piece of information required to compute the consensus protocol is the network topology and the probability distribution of the graininess function, which is a meaningful quantity (i.e., modeling on the time domain is natural for the system). Second, necessary and sufficient conditions to establish the mean-square consensus of second-order MAS in the case of intermittent information transmissions are established. Contrary to the deterministic framework, a maximum bound of the communication failure is not required, leading to less restrictive conditions. To validate the theoretical results, the proposed scheme is implemented on a group of mobile robots using Robot Operating System (ROS).
+
+The remainder of this paper is organized as follows. Section~2 recalls some preliminaries on graph theory and time scale theory. A new formulation of the leader--follower consensus problem under intermittent information transmissions is given in Section~3 using an appropriate independent, identically distributed discrete stochastic time scale. Based on the stochastic time scale theory, some necessary and sufficient stability conditions are derived in Section~4 to ensure the mean-square exponential stability of the closed-loop system. In this section, we establish some theoretical results which allow for the computation of the control gain matrix which guarantees the mean-square exponential stability with a given decay rate for the error dynamics. Contrary to many existing works, the maximum duration of the communication failures is not required to be known. Simulation and experimental results are discussed in Sections~5 and~6. Section~7 concludes the paper.
+
+\section{Preliminaries}
+
+Some concepts on graph theory and time scale theory are introduced in this section.
+
+\subsection{Graph theory}
+
+Let us consider a multi-agent system consisting of one leader and $N$ followers. The communication topology among the $N$ followers is described by a graph $\mathcal{G} = \{\mathcal{V}, \mathcal{E}\}$ where $\mathcal{V} = \{1, 2, \dots, N\}$ is the set of all followers, the edge set $\mathcal{E} \subseteq \mathcal{V} \times \mathcal{V}$ represents the communication connection among followers. The adjacency matrix $A = [a_{ij}] \in \mathbb{R}^{N \times N}$ is defined by $a_{ij} > 0$ if $(i, j) \in \mathcal{E}$, otherwise $a_{ij} = 0$\corr{, with no self-loops ($a_{ii} = 0$); here $(i, j) \in \mathcal{E}$ indicates that follower $i$ receives information from follower $j$}. The Laplacian matrix of $\mathcal{G}$ is defined as $L = [l_{ij}] \in \mathbb{R}^{N \times N}$ with $l_{ii} = \sum_{j=1}^N a_{ij}$ and $l_{ij} = -a_{ij}$ for $i \neq j$. A graph $\mathcal{G}$ contains a directed spanning tree if there is a node (called root node) such that there is a directed path from this node to every other node. The communication topology among the followers and the leader is described by the graph $\bar{\mathcal{G}}$, which is characterized by the matrix $H = L + M \in \mathbb{R}^{N \times N}$, where $M = \diag(m_1, \dots, m_N)$ with $m_i = 1$ if the leader state is available to follower $i$ and with $m_i = 0$ otherwise.
+
+\subsection{Time scale theory}
+
+We provide here some preliminary definitions and theorems from the theory of dynamic equations on time scales. For a more thorough treatment, please see the manuscript~\cite{ref30}.
+
+A time scale, denoted $\mathbb{T}$, is a closed subset of the real line. For this paper, we only consider time scales which are unbounded above, that is, $\sup\{t \in \mathbb{T}\} = \infty$. Define the forward jump operator $\sigma : \mathbb{T} \to \mathbb{T}$ by $\sigma(t) = \inf\{s > t \mid s \in \mathbb{T}\}$ and the graininess operator $\mu : \mathbb{T} \to \mathbb{R}$ by $\mu(t) = \sigma(t) - t$. Informally, $\sigma(t)$ is the ``next'' point in the time scale after $t$, and $\mu(t)$ is the distance between $t$ and $\sigma(t)$. If $\mathbb{T} = \mathbb{R}$, $\sigma(t) = t$ and $\mu(t) = 0$ for all $t \in \mathbb{T}$, while if $\mathbb{T} = \mathbb{Z}$, $\sigma(t) = t + 1$ and $\mu(t) = 1$ for all $t \in \mathbb{T}$. A time scale $\mathbb{T}$ is a discrete time scale if $\corr{\mu(t)} > 0$ for all $t \in \mathbb{T}$.
+
+On any time scale, one can define a differential operator, called the \emph{Hilger derivative}, defined for $x : \mathbb{T} \to \mathbb{R}^n$ by
+\[
+x^\Delta(t) = \frac{x(\sigma(t)) - x(t)}{\mu(t)},
+\]
+where the quotient is evaluated in the limiting sense as $\mu(t) \to 0$ if $\mu(t) = 0$. If $\mathbb{T} = \mathbb{R}$, the Hilger derivative is the usual derivative, while if $\mathbb{T} = \mathbb{Z}$, the Hilger derivative is the forward difference operator. We say that the function $x : \mathbb{T} \to \mathbb{R}^n$ is differentiable on $\mathbb{T}$ if the Hilger derivative of $x$ exists at every point $t \in \mathbb{T}$.
+
+A function $x : \mathbb{T} \to \mathbb{R}^n$ is said to be rd-continuous on $\mathbb{T}$ (alternatively, $x \in C_{\mathrm{rd}}(\mathbb{T}, \mathbb{R}^{\corr{n}})\corr{)}$ when $x$ is continuous at points $t \in \mathbb{T}$ where $\sigma(t) = t$ and $x$ has finite left-sided limits at points $t \in \mathbb{T}$ with $\sup\{s \in \mathbb{T} : s < t\} = t$.
+
+An $m \times n$ matrix-valued function $A$ on $\mathbb{T}$ is rd-continuous if each of its entries are rd-continuous. Moreover, in the case that $m = n$, $A$ is said to be regressive (we write $A \in \mathcal{R}$) if
+\[
+I + \mu(t) A(t) \text{ is invertible for all } t \in \mathbb{T},
+\]
+where $I$ is the identity matrix.
+
+\begin{remark}
+If $\mathbb{T}$ is purely discrete, then every function $A$ on $\mathbb{T}$ is rd-continuous.
+\end{remark}
+
+In~\cite{ref30}, it is shown that under the assumptions that $A$ is regressive and rd-continuous, the initial value problem
+\begin{equation}\label{eq:1}
+X^\Delta(t) = A(t) X(t), \qquad X(t_0) = I,
+\end{equation}
+has a unique $n \times n$ matrix-valued solution $X$ called the matrix exponential function on $\mathbb{T}$, denoted by $e_A(\cdot, t_0)$. For $x_0 \in \mathbb{R}^n$, the unique solution of the initial value problem
+\begin{equation}\label{eq:2}
+x^\Delta = A(t) x(t), \qquad x(t_0) = x_0,
+\end{equation}
+is given by $x(t) = e_A(t, t_0) x_0$.
+
+In the case that $n = 1$, the solution of Eq.~\eqref{eq:2} is given by
+\[
+x(t) = \exp\!\left(\int_{t_0}^{t} \xi_{\corr{\mu(\tau)}}(A(\tau))\,\Delta\tau\right),
+\]
+where $\xi_h(z) = \lim_{s \to h^+} \frac{\operatorname{Log}(1 + zs)}{s}$ is called the cylinder transformation and $\operatorname{Log}$ is the principal logarithm.
+
+In this work, we consider discrete time scales constructed by letting the graininess at each time scale point be a positive random variable. In particular, let $t_0 \in \mathbb{R}$ and $\{\mu_i\}_{i=0}^\infty$ be a sequence of random variables with range $(0, \infty)$. A discrete stochastic time scale with initial time $t_0$ generated by $\{\mu_i\}_{i=0}^\infty$ is the set
+\[
+\tilde{\mathbb{T}} := \{t_0\} \cup \left\{t_0 + \sum_{i=0}^{n} \mu_i \;\middle|\; n \in \mathbb{N}_0\right\} := \{t_n\}_{n=0}^\infty.
+\]
+Let $\mu$ be a random variable. If the set of random variables $\{\mu\} \cup \{\mu_i\}_{i=0}^\infty$ consists of independent, identically distributed (i.i.d.) random variables, we call the resulting stochastic time scale an i.i.d.\ discrete stochastic time scale generated by $\mu$.
+
+\begin{remark}
+Via this construction, we can see that almost every realization of \corr{an i.i.d.} discrete stochastic time scale is a discrete time scale \corr{(by the strong law of large numbers, $\sum_{i=0}^\infty \mu_i = \infty$ almost surely whenever the $\mu_i$ are i.i.d.\ with $\mu_i > 0$ almost surely, so almost every realization is closed and unbounded above)}.
+\end{remark}
+
+If $\tilde{\mathbb{T}}$ is a discrete stochastic time scale with initial time $t_0$ generated by $\{\mu_i\}_{i=0}^\infty$, we can study Eq.~\eqref{eq:2} on $\tilde{\mathbb{T}}$ by studying the behavior of the random sequence defined by $x(t_0) = x_0$ and
+\[
+x(t_{n+1}) = (I + \mu_n A(\mu_n)) x(t_n).
+\]
+If $A$ is regressive almost surely, then for almost all realizations of a stochastic time scale, the sequence $\{x(t_n)\}_{n=0}^\infty$ is the unique solution to Eq.~\eqref{eq:2} on the realization of the stochastic time scale.
+
+Next, we turn to the stability of Eq.~\eqref{eq:2} on a discrete stochastic time scale. We regard the sample paths $\{x(t_n)\}$ as random variables and define the \corr{squared} norm of the solution to be the \corr{squared} $L^2$ norm in the underlying sample space $\Omega$, that is, we use
+\[
+\|x(t_m)\|_\Omega := \E\bigl[x^T(t_m) x(t_m)\bigr],
+\]
+where $\E$ denotes expectation.
+
+\begin{definition}
+The zero solution of Eq.~\eqref{eq:2} on $\tilde{\mathbb{T}}$ is called \emph{mean-square stable}, if for all $\varepsilon > 0$, there exists a $\delta > 0$ such that for each initial condition $x_0 \in \mathbb{R}^n$ with $\|x_0\| < \delta$ and all $m \in \mathbb{N}$, we have $\|x(t_m)\|_\Omega < \varepsilon$. If there is no dependence on $\delta$, we call the zero solution \emph{globally mean-square stable}. If in addition, $\|x(t_m)\|_\Omega \to 0$ as $m \to \infty$ for sufficiently small $\|x_0\|$, then the zero solution is called \emph{mean-square asymptotically stable}. If the convergence is exponential \corr{(that is, there exist $C > 0$ and $\rho \in (0, 1)$ such that $\E[\|x(t_m)\|^2] \le C\rho^m \|x_0\|^2$ for all $x_0 \in \mathbb{R}^n$ and $m \in \mathbb{N}_0$)}, the zero solution is called \emph{mean-square exponentially stable}.
+\end{definition}
+
+\section{Problem formulation using stochastic time scale theory}
+
+Consider a multi-agent system consisting of a leader (labeled $0$) and $N$ followers (labeled $i$, with $i \in \{1, \dots, N\}$) modeled with the following differential equations:
+\begin{equation}\label{eq:3}
+\begin{aligned}
+\dot{x}_i(t) &= A x_i(t) + B u_i(t), \qquad i \in \{1, \dots, N\}, \\
+\dot{x}_0(t) &= A x_0(t),
+\end{aligned}
+\end{equation}
+where $x_0 \in \mathbb{R}^2$ is the leader state, $x_i \in \mathbb{R}^2$ is the state of agent $i$ and $u_i \in \mathbb{R}$ is the control input of agent $i$. $A = \bigl(\begin{smallmatrix} 0 & 1 \\ 0 & 0 \end{smallmatrix}\bigr)$, $B = \bigl(\begin{smallmatrix} 0 \\ 1 \end{smallmatrix}\bigr)$ are constant real matrices.
+
+Here, it is assumed that local information is exchanged between neighboring agents regularly at each sampling time except when an interruption of communication, due to obstacles, limitation of sensing ranges or sensor failures, occurs. Hence, the consensus problem under intermittent information transmissions is investigated in this paper. To solve this problem, the following hypotheses are made:
+\begin{itemize}
+\item Graph $\bar{\mathcal{G}}$ is fixed and has a directed spanning tree.
+\item The timing and duration of communication failures are stochastic and have the memoryless property.
+\end{itemize}
+
+\begin{remark}
+Contrary to many existing works (see for instance~\cite{ref22}), the derived stability conditions are not based on the maximum time of the communication failures, removing some conservatism.
+\end{remark}
+
+In this paper, the time domain is modeled as a discrete stochastic time scale. Indeed, the number of time steps for the control update, when there is an interruption of information transmissions, is a geometric random variable since the arrival of timing gaps and the length of gaps have the memoryless property.
+
+Let $p$ \corr{$\in [0, 1]$} denote the probability that no communication failure occurs at a given point in the time scale and let $h$ \corr{$> 0$} denote the usual (uninterrupted) time step of the system. Under the given assumptions, we can consider the i.i.d.\ discrete stochastic time scale $\tilde{\mathbb{T}}$, with initial time $t_0 = 0$, generated by the positive random variable $\mu$ with the probability mass function \corr{(or mixed probability law $p\,\delta_h + (1 - p)\,g$)}
+\begin{equation}\label{eq:4}
+f(\mu) =
+\begin{cases}
+p, & \mu = h, \\
+(1 - p) g(\mu), & \mu > h,
+\end{cases}
+\end{equation}
+where $g(\mu)$ is a probability distribution function whose \corr{support} is a subset of $(h, \infty)$. The discrete stochastic time scale corresponds to the time when the control law is updated. We do allow the possibility that $g$ is a continuous probability distribution, in which case this distribution falls under the class of mixed probability distributions. We remark in particular that we can allow for distributions which allow unbounded graininesses contrary to many existing works. In Fig.~1 \emph{(omitted here; see original paper, p.~9081)}, we show three realizations of a stochastic time scale generated by~\eqref{eq:4} with $h = 0.1$, $p = 5/6$ and $g(\mu)$ being the uniform distribution over the set $\{0.2, 0.3, 0.4, \dots, 1, 1.1\}$.
+
+On the i.i.d.\ discrete stochastic time scale $\tilde{\mathbb{T}}$, system~\eqref{eq:3} can be written as follows
+\begin{equation}\label{eq:5}
+\begin{aligned}
+x_i^\Delta(t) &= A_d x_i(t) + B_d(\mu(t)) u_i(t), \qquad i \in \{1, \dots, N\}, \\
+x_0^\Delta(t) &= A_d x_0(t),
+\end{aligned}
+\end{equation}
+with $A_d = \bigl(\begin{smallmatrix} 0 & 1 \\ 0 & 0 \end{smallmatrix}\bigr)$, $B_d(\mu(t)) = \bigl(\begin{smallmatrix} \mu(t)/2 \\ 1 \end{smallmatrix}\bigr)$. It should be noted that system~\eqref{eq:5} is the exact discrete-time dynamics for system~\eqref{eq:3} based on zero-order hold in a sampled data setting.
+
+Based on available local information, the following discrete-time decentralized consensus protocol is used, $\forall i \in \{1, \dots, N\}$, $\forall t \in \tilde{\mathbb{T}}$,
+\begin{equation}\label{eq:6}
+u_i(t) = K\!\left(\sum_{j=1}^N a_{ij}(x_j(t) - x_i(t)) + m_i(x_0(t) - x_i(t))\right),
+\end{equation}
+where $K \in \mathbb{R}^{1 \times 2}$ is the control gain matrix. $A = [a_{ij}] \in \mathbb{R}^{N \times N}$ is the adjacency matrix associated with $\mathcal{G}$ and $M = \diag(m_1, \dots, m_N)$ characterizes the interconnection relationship between the leader and followers ($m_i = 1$ if the information of the leader is accessible by the $i$th follower, otherwise $m_i = 0$).
+
+Since $\tilde{\mathbb{T}}$ is an i.i.d.\ discrete stochastic time scale with the probability mass function~\eqref{eq:4} (see some examples in Fig.~1), the control input is updated regularly at each sampling time (time step is $h$) except when an interruption of communication occurs.
+
+Let us define the tracking error $e = (e_1^T, \dots, e_N^T)^T$ where the state error between follower $i$ and the leader is
+\[
+e_i = x_i - x_0.
+\]
+The dynamics of the state error $e$ can be written in a compact form as
+\begin{equation}\label{eq:7}
+\begin{aligned}
+e^\Delta &= [(I_N \otimes A_d) - (H \otimes B_d(\mu) K)] e, \\
+&:= \mathcal{A}(\mu, K) e,
+\end{aligned}
+\end{equation}
+where $I_N \in \mathbb{R}^{N \times N}$ is the identity matrix.
+
+The objective of this paper is to design the control gain matrix $K$ in the distributed control laws $u_i$, $i = 1, \dots, N$ such that the zero solution of system~\eqref{eq:7} is globally exponentially mean-square stable on $\tilde{\mathbb{T}}$. In this case, we will say that the multi-agent system~\eqref{eq:5} achieves \emph{global mean-square exponential consensus}.
+
+\section{Main results}
+
+One of the main contributions of our work lies in the modeling of the error dynamics as a $\mu$-varying linear system on a discrete stochastic time scale via Eq.~\eqref{eq:7}, where $\mu$ is the graininess operator. Motivated by Poulsen et al.~\cite{ref43}, we link the existence of a matrix $K$ so that the multi-agent system achieves mean-square exponential consensus to a Lyapunov operator and a positive perturbation operator on the space $H(n)$ of $n \times n$ symmetric matrices.
+
+Let us first recall a result of Abou-Kandil et al.~\cite{ref44} which will be useful to establish the main result of this paper.
+
+\begin{theorem}[{\cite{ref44}}]\label{thm:1}
+Let $A \in \mathbb{R}^{n \times n}$. Define the discrete-time Lyapunov operator $\mathcal{L}_A^d : H(n) \to H(n)$ by $\mathcal{L}_A^d(X) = A^T X A$, let $\mathcal{I} : H(n) \to H(n)$ be the identity operator and let $\Pi : H(n) \to H(n)$ be a positive, linear operator. Then, there is an $X > 0$ such that
+\[
+\mathcal{L}_A^d(X) - X + \Pi(X) < 0
+\]
+if and only if all the eigenvalues of $A$ are in the open unit disc and
+\[
+r\bigl((\mathcal{I} - \mathcal{L}_A^d)^{-1} \Pi\bigr) < 1,
+\]
+where $r$ denotes spectral radius.
+\end{theorem}
+
+Using Theorem~\ref{thm:1}, we can derive the following necessary and sufficient conditions which guarantee the exponential mean-square stability of the zero solution of Eq.~\eqref{eq:7}.
+
+\begin{theorem}\label{thm:2}
+Let $K \in \mathbb{R}^{1 \times 2}$ be fixed and let $\mathcal{A}(\mu, K)$ be as in~\eqref{eq:7}. Let $\tilde{\mathbb{T}}$ be an i.i.d.\ discrete stochastic time scale generated by $\mu$ \corr{with $\E[\mu^4] < \infty$ (ensuring $\mu\mathcal{A}(\mu, K)$ is square-integrable)}. Define the operator $\mathcal{L}_{\overline{\mathcal{A}}(K)} : H(2N) \to H(2N)$ by
+\[
+\mathcal{L}_{\overline{\mathcal{A}}(K)}(X) = (I + \overline{\mathcal{A}}(K))^T X (I + \overline{\mathcal{A}}(K)).
+\]
+Additionally, let $\overline{\mathcal{A}}(K) = \E[\mu\mathcal{A}(\mu, K)]$ and define $\Pi_K(X) = \E[(\mu\mathcal{A}(\mu, K) - \overline{\mathcal{A}}(K))^T X (\mu\mathcal{A}(\mu, K) - \overline{\mathcal{A}}(K))]$. Finally, let $\mathcal{I} : H(2N) \to H(2N)$ be the identity operator and let $r$ denote spectral radius. Then, $K$ is a stabilizing controller for Eq.~\eqref{eq:7} in the sense that the zero solution of Eq.~\eqref{eq:7} is globally exponentially mean-square stable if and only if all eigenvalues of $\overline{\mathcal{A}}(K) + I$ are in the open unit disk and
+\begin{equation}\label{eq:8}
+r\!\left(\bigl(\mathcal{I} - \mathcal{L}_{\overline{\mathcal{A}}(K)}\bigr)^{-1} \Pi_K\right) < 1.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+First, assume that there is a $K$ such that Eq.~\eqref{eq:7} is globally exponentially mean-square stable on $\tilde{\mathbb{T}}$. Then, the zero solution of the dynamic equation
+\begin{equation}\label{eq:9}
+x^\Delta = \mathcal{A}^T(\mu, K) x
+\end{equation}
+is globally exponentially mean-square stable as well. \corr{Let $\{x^{(j)}(t_n)\}_{j=1}^{2N}$ be the solutions to Eq.~\eqref{eq:9} with standard-basis initial conditions $x^{(j)}(t_0) = e_j$, and define $X(n) = \sum_{j=1}^{2N} \E[x^{(j)}(t_n)(x^{(j)}(t_n))^T]$, so that $X(0) = I > 0$.} Since the zero solution of Eq.~\eqref{eq:9} is globally exponentially mean-square stable, it can be shown that $\{\|X(n)\|\}$ is bounded by a decaying exponential function. Therefore $X = \sum_{n=0}^\infty X(n)$ exists \corr{and satisfies $X \ge X(0) = I > 0$}. By the independence of $\{\mu_n\}$, we have
+\begin{align*}
+\Delta X(n)
+&= \corr{\sum_{j=1}^{2N}} \E\bigl[(I + \mu\mathcal{A}^T(\mu, K)\corr{)} x^{\corr{(j)}}(t_n) (x^{\corr{(j)}}(t_n))^T (I + \mu\mathcal{A}(\mu, K))\bigr] - \corr{\sum_{j=1}^{2N}} \E\bigl[x^{\corr{(j)}}(t_n) (x^{\corr{(j)}}(t_n))^T\bigr] \\
+&= \E\bigl[(I + \mu\mathcal{A}^T(\mu, K)\corr{)} X(n) (I + \mu\mathcal{A}(\mu, K))\bigr] - X(n) \\
+&= \E\bigl[(\mu\mathcal{A}(\mu, K))^T X(n) + X(n)(\mu\mathcal{A}(\mu, K)) + (\mu\mathcal{A}(\mu, K))^T X(n)(\mu\mathcal{A}(\mu, K))\bigr],
+\end{align*}
+where $\Delta$ is the forward difference operator. Define
+\begin{align*}
+S_{\mathcal{A}(\mu, K)}(X)
+&:= \E\bigl[(\mu\mathcal{A}(\mu, K))^T X + X(\mu\mathcal{A}(\mu, K)) + (\mu\mathcal{A}(\mu, K))^T X(\mu\mathcal{A}(\mu, K))\bigr] \\
+&= \mathcal{L}_{\overline{\mathcal{A}}(K)}(X) - X + \Pi_K(X).
+\end{align*}
+Thus,
+\begin{align*}
+S_{\mathcal{A}(\mu, K)}(X)
+&= \E\!\left[\mu\mathcal{A}^T(\mu, K)\sum_{n=0}^\infty X(n) + \mu\sum_{n=0}^\infty X(n)\mathcal{A}(\mu, K) + \mu^2\mathcal{A}^T(\mu, K)\sum_{n=0}^\infty X(n)\mathcal{A}(\mu, K)\right] \\
+&= \sum_{n=0}^\infty \E\bigl[\mu\mathcal{A}^T(\mu, K) X(n) + \mu X(n)\mathcal{A}(\mu, K) + \mu^2\mathcal{A}^T(\mu, K) X(n)\mathcal{A}(\mu, K)\bigr] \\
+&= \sum_{n=0}^\infty S_{\mathcal{A}(\mu, K)}(X(n)) \\
+&= \sum_{n=0}^\infty \Delta X(n) \\
+&= -X(0) \\
+&= \corr{-I} \\
+&< 0.
+\end{align*}
+Since there exists $X > 0$ such that $S_{\mathcal{A}(\mu, K)}(X) = \mathcal{L}_{\overline{\mathcal{A}}(K)}(X) - X + \Pi_K(X) < 0$ and since $\Pi_K$ is a positive linear operator, it follows from Theorem~\ref{thm:1} that all eigenvalues of $\overline{\mathcal{A}}(K) + I$ are in the open unit disk and Eq.~\eqref{eq:8} holds.
+
+Now, we prove the converse. Suppose that $K$ is such that all eigenvalues of $\overline{\mathcal{A}}(K) + I$ are in the open unit disk and that Eq.~\eqref{eq:8} holds. Then, by Theorem~\ref{thm:1}, there exists $X > 0$ such that $S_{\mathcal{A}(\mu, K)}(X) < 0$. Let $c_1, c_2, c_3 > 0$ such that $c_1 I \le X \le c_2 I$ and $\E[(\mu\mathcal{A}(\mu, K))^T X + X(\mu\mathcal{A}(\mu, K)) + (\mu\mathcal{A}(\mu, K))^T X(\mu\mathcal{A}(\mu, K))] < -c_3 I$ with $c_3 / c_2 < 1$. Then
+\begin{align*}
+\Delta \E\bigl[x^T(t_n) X x(t_n)\bigr]
+&= \E\bigl[x^T(t_{n+1}) X x(t_{n+1})\bigr] - \E\bigl[x^T(t_n) X x(t_n)\bigr] \\
+&= \E\bigl[x^T(t_n)(I + \mu\mathcal{A}(\mu, K))^T X (I + \mu\mathcal{A}(\mu, K)) x(t_n) - x^T(t_n) X x(t_n)\bigr] \\
+&= \E\bigl[x^T(t_n)\bigl[(\mu\mathcal{A}(\mu, K))^T X + X(\mu\mathcal{A}(\mu, K)) + (\mu\mathcal{A}(\mu, K))^T X(\mu\mathcal{A}(\mu, K))\bigr] x(t_n)\bigr] \\
+&= \E\bigl[x^T(t_n) \E\bigl[(\mu\mathcal{A}(\mu, K))^T X + X(\mu\mathcal{A}(\mu, K)) \\
+&\qquad + (\mu\mathcal{A}(\mu, K))^T X(\mu\mathcal{A}(\mu, K))\bigr] x(t_n)\bigr] \\
+&\le \E\bigl[x^T(t_n)(-c_3 I) x(t_n)\bigr] \\
+&\le \frac{c_3}{c_2} \E\bigl[x^T(t_n)(-c_2 I) x(t_n)\bigr] \\
+&\le -\frac{c_3}{c_2} \E\bigl[x^T(t_n) X x(t_n)\bigr].
+\end{align*}
+Therefore,
+\[
+\E\bigl[x^T(t_n) X x(t_n)\bigr] \le \left(1 - \frac{c_3}{c_2}\right)^n x^T(t_0) X x(t_0).
+\]
+So,
+\begin{align*}
+\E\bigl[\|x(t_n)\|^2\bigr]
+&= \frac{1}{c_1} \E\bigl[x^T(t_n)(c_1 I) x(t_n)\bigr] \\
+&\le \frac{1}{c_1} \E\bigl[x^T(t_n) X x(t_n)\bigr] \\
+&\le \frac{1}{c_1}\left(1 - \frac{c_3}{c_2}\right)^n x^T(t_0) X x(t_0) \\
+&\le \frac{1}{c_1}\left(1 - \frac{c_3}{c_2}\right)^n x^T(t_0)(c_2 I) x(t_0) \\
+&= \frac{c_2}{c_1}\left(1 - \frac{c_3}{c_2}\right)^n \|x(t_0)\|^2.
+\end{align*}
+It means that system Eq.~\eqref{eq:7} is globally exponentially mean-square stable.
+\end{proof}
+
+\begin{remark}
+One can note that Theorem~\ref{thm:2} is still valid for multi-agent systems with general linear dynamics \corr{(provided $\mu\mathcal{A}(\mu, K)$ is square-integrable)}. Nevertheless, contrary to the double integrator case, the expressions of $A_d(\mu)$ and $B_d(\mu)$ are generally nonlinear in $\mu$. Hence, the numerical computation of matrix $K$ which satisfies condition~\eqref{eq:8} will be naturally much more difficult.
+\end{remark}
+
+Absent from the analysis given in Theorem~\ref{thm:2}, but of interest for this application, is the rate of convergence of a $\mu$-varying linear system on a discrete stochastic time scale. The following theorem gives us a way to calculate the rate of convergence for the error dynamics~\eqref{eq:7}.
+
+\begin{theorem}\label{thm:3}
+Let $K \in \mathbb{R}^{1 \times 2}$ be fixed. Let $\tilde{\mathbb{T}}$ be an i.i.d.\ discrete stochastic time scale, let $\alpha \corrrel{\ge} 0$ and define $\mathcal{T}(\mu, K; \alpha) := \xi_\mu^{-1}(\alpha) I + \exp(\alpha\mu)\mathcal{A}(\mu, K)$, where $\xi_\mu^{-1}$ is the inverse cylinder transformation. Then, $K$ is a stabilizing gain matrix with decay rate at least $\alpha$ for Eq.~\eqref{eq:7} in the sense that system~\eqref{eq:7} is mean-square exponentially stable on $\tilde{\mathbb{T}}$ with decay rate greater than $\alpha$ \corr{(specifically, there exist $C > 0$ and $\rho \in (0, 1)$ such that $\E[e^{2\alpha(t_m - t_0)}\|e(t_m)\|^2] \le C\rho^m \|x_0\|^2$ for all $x_0 \in \mathbb{R}^{2N}$ and $m \in \mathbb{N}_0$, which implies $\E[\|e(t_m)\|^2] \le C(\rho e^{-2\alpha h})^m \|x_0\|^2$ whenever $\mu \ge h$ almost surely)} if and only if the system
+\begin{equation}\label{eq:10}
+x^\Delta = \mathcal{T}(\mu, K; \alpha) x; \qquad x(t_0) = x_0 \in \mathbb{R}^{\corr{2N}},
+\end{equation}
+is mean-square exponentially stable on $\tilde{\mathbb{T}}$.
+\end{theorem}
+
+\begin{proof}
+For fixed $K \in \mathbb{R}^{1 \times 2}$ and for $e(t)$ a solution of Eq.~\eqref{eq:7}, define $x(t) = \exp(\alpha(t \corr{\mathbin{-} t_0})) e(t)$ \corr{(so $x(t_0) = e(t_0) = x_0$)}. Then, by the time scales product rule,
+\begin{align*}
+x^\Delta(t)
+&= \exp^\Delta(\alpha(t \corr{\mathbin{-} t_0})) e(t) + \exp(\alpha(\sigma(t) \corr{\mathbin{-} t_0})) e^\Delta(t) \\
+&= \lim_{h \to \mu(t)^+} \frac{\exp(\alpha(t \corr{\mathbin{-} t_0} + h)) - \exp(\alpha(t \corr{\mathbin{-} t_0}))}{h} e(t) + \exp(\alpha(\sigma(t) \corr{\mathbin{-} t_0}))\mathcal{A}(\mu(t), K) e(t) \\
+&= \lim_{h \to \mu(t)^+} \frac{\exp(\alpha h) - 1}{h}\exp(\alpha(t \corr{\mathbin{-} t_0})) e(t) + \exp(\alpha\mu(t))\exp(\alpha(t \corr{\mathbin{-} t_0}))\mathcal{A}(\mu(t), K) e(t) \\
+&= \xi_{\mu(t)}^{-1}(\alpha) x(t) + \exp(\alpha\mu(t))\mathcal{A}(\mu(t), K) x(t) \\
+&= \bigl(\xi_{\mu(t)}^{-1}(\alpha) I + \exp(\alpha\mu(t))\mathcal{A}(\mu(t), K)\bigr) x(t).
+\end{align*}
+The result follows.
+\end{proof}
+
+Based on Theorems~\ref{thm:2} and~\ref{thm:3}, one can introduce the following Corollary. It gives the way to design controllers that achieve mean-square consensus with a desired decay rate greater than $\alpha \ge 0$.
+
+\begin{corollary}\label{cor:1}
+Let $K \in \mathbb{R}^{1 \times 2}$ and $\alpha \corrrel{\ge} 0$ be fixed. Let $\tilde{\mathbb{T}}$ be an i.i.d.\ discrete stochastic time scale generated by $\mu$. Define $\mathcal{T}(\mu, K; \alpha) := \xi_\mu^{-1}(\alpha) I + \exp(\alpha\mu)\mathcal{A}(\mu, K)$, where $\xi_\mu^{-1}$ is the inverse cylinder transformation\corr{, and assume that $\mu\mathcal{T}(\mu, K; \alpha)$ is square-integrable (automatic whenever $\mu$ has bounded support)}. Define $\overline{\mathcal{T}}(K; \alpha) = \E[\mu\mathcal{T}(\mu, K; \alpha)]$ and define the operator $\mathcal{L}_{\overline{\mathcal{T}}(K; \alpha)} : H(2N) \to H(2N)$ by
+\[
+\mathcal{L}_{\overline{\mathcal{T}}(K; \alpha)}(X) = (I + \overline{\mathcal{T}}(K; \alpha))^T X (I + \overline{\mathcal{T}}(K; \alpha)).
+\]
+Additionally, define $\Pi_{K;\alpha}(X) = \E[(\mu\mathcal{T}(\mu, K; \alpha) - \overline{\mathcal{T}}(K; \alpha))^T X (\mu\mathcal{T}(\mu, K; \alpha) - \overline{\mathcal{T}}(K; \alpha))]$. Finally, let $\mathcal{I}$ be the identity operator and let $r$ denote spectral radius.
+
+The multi-agent system~\eqref{eq:5} achieves global mean-square exponential consensus on $\tilde{\mathbb{T}}$ with the protocol~\eqref{eq:6} with exponential decay rate greater than $\alpha$ if and only if all eigenvalues of $\overline{\mathcal{T}}(K; \alpha) + I$ are in the open unit disk and
+\begin{equation}\label{eq:11}
+r\!\left(\bigl(\mathcal{I} - \mathcal{L}_{\overline{\mathcal{T}}(K; \alpha)}\bigr)^{-1} \Pi_{K;\alpha}\right) < 1.
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+The result directly follows from Theorems~\ref{thm:2} and~\ref{thm:3} \corr{(applying Theorem~\ref{thm:2}'s general linear form from Remark~4 to Eq.~\eqref{eq:10})}.
+\end{proof}
+
+\section{Simulation results}
+
+In this section, an illustrative numerical example is provided in order to show the effectiveness of our proposed scheme. Consider a multi-agent system with one leader denoted as $0$ and nine followers, labeled from $1$ to $9$, whose dynamics is given by Eq.~\eqref{eq:3}. The communication topology $\bar{\mathcal{G}}$ is directed and is given in Fig.~2 \emph{(omitted here; see original paper, p.~9086; directed edges $0 \to 5$, $0 \to 1$, $5 \to 4$, $1 \to 4$, $4 \to 6$, $6 \to 9$, $1 \to 2$, $2 \to 3$, $3 \to 1$, $2 \to 7$, $2 \to 8$)}. Note that it has a directed spanning tree.
+
+Neighboring agents exchange local information regularly at each sampling time (i.e.\ the time step $h$ is $0.1\text{ s}$) except when an interruption of communication occurs. In the following application, the time domain is modeled as an i.i.d.\ discrete stochastic time scale generated by the probability mass function~\eqref{eq:4} with $h = 0.1$, $p = 5/6$ and $g(\mu)$ the discrete uniform distribution over the values $\{0.2, 0.3, \dots, 1.1\}$. Note that some realizations of the considered time scale are illustrated in Fig.~1. The objective is to design the control gain matrix $K = (k_1, k_2)$ in the distributed control laws $u_i$, $i = 1, \dots, 9$ such that the multi-agent system~\eqref{eq:5} achieves global mean-square exponential consensus in spite of the presence of interruption of communication.
+
+Based on Corollary~\ref{cor:1}, we generate the region of mean-square exponential stability in the $k_1$--$k_2$ plane with different decay rates. The corresponding result is shown in Fig.~3 \emph{(omitted here; see original paper, p.~9087)}. For the simulation result, we select the control gain as $k_1 = 1$ and $k_2 = 1$. This controller yields mean-square exponential stability of the error dynamics with a decay rate \corr{greater than $\alpha = 0.09$ (the exact threshold at $(k_1, k_2) = (1, 1)$ is $\alpha^* \approx 0.0952 < 0.1$, governed by the real eigenvalue $\lambda_0 \approx 0.2451$ of the directed $3$-cycle $\{1, 2, 3\}$; consistently, $(1, 1)$ lies just outside the $\alpha = 0.1$ contour in Fig.~3. Selecting, for example, $k_1 = 1$, $k_2 = 1.1$ places the gain strictly inside the $\alpha = 0.1$ contour and guarantees a decay rate greater than $\alpha = 0.1$)}.
+
+The initial configuration of the robots are $x_0(0) = (-1, 1)^T$, $x_1(0) = (1, 1)^T$, $x_2(0) = (2, 1)^T$, $x_3(0) = (-2, 1)^T$, $x_4(0) = (0.5, 2)^T$, $x_5(0) = (1.5, 1.5)^T$, $x_6(0) = (0, 1.5)^T$, $x_7(0) = (-3, 1)^T$, $x_8(0) = (0, 1.2)^T$ and $x_9(0) = (-4, 1.1)^T$. Fig.~4 \emph{(omitted here; see original paper, p.~9087)} depicts the trajectories of the leader $x_0 = (x_{0,1}, x_{0,2})^T$ and of the nine followers. The large lines depict the position and velocity of the leader. Fig.~5 \emph{(omitted here; see original paper, p.~9087)} shows the tracking errors, both in terms of position error and velocity error. It is worth noting that the consensus is achieved in spite of the presence of interruption of communication since the tracking errors converge to zero. The time intervals between transmission of local information between agents is presented in Fig.~6 \emph{(omitted here; see original paper, p.~9088)}. One can see that several interruptions appear. Despite intermittent information transmissions, the leader follower consensus is achieved.
+
+\section{Experimental results}
+
+The proposed scheme is now implemented on a group of mobile robots, called Mini-Lab robots from Enova ROBOTICS. Fig.~7 \emph{(omitted here; see original paper, p.~9088)} depicts one Mini-Lab robot. It is equipped with different sensors (ultrasonic sensors, infra-red distance sensors, camera, encoders) useful for the navigation and localization tasks. Its maximum speed is $1.5\text{ m/s}$ for both forward and backward movement. Each wheel has a driving DC motor mounted on its axis. The control architecture of the Mini-Lab robot is open-source based on Robot Operating System (ROS). ROS is a flexible framework, which includes several libraries and packages useful for the localization, mapping, planning and perception. Each Mini-Lab robot has its own wireless router in order to exchange information through a wireless network. In general, this mobile robot has its own ROS network, where a single \texttt{roscore} (collection of nodes and programs that are pre-requisites of a ROS-based system) manages all the exchanges between the ROS nodes. In multi-agent systems, multiple robots have to exchange information. For our application, local inter-process communication is handled by the local master while communication between robots is handled by a special communication package. Hence, we create a ROS multi-master system.
+
+Here, we only consider linear movement (i.e.\ each robot has the same initial orientation and only moves in one direction, the $Y$-direction). In the $Y$-direction, each agent has the following dynamics:
+\begin{align*}
+\dot{x}_{i,1} &= x_{i,2}, \\
+\dot{x}_{i,2} &= u_i,
+\end{align*}
+where $x_{i,1}$ is the position in $Y$ and $x_{i,2}$ is the linear velocity of agent $i \in \{0, \dots, N\}$ \corr{(with $u_0 = 0$ for the virtual leader)}. In the proposed scenario, the $X$-position does not change for each agent.
+
+In the following experiment, we consider a multi-agent system with three followers, labeled from $1$ to $3$ and one leader (which is virtual) denoted as $0$. The communication topology $\bar{\mathcal{G}}$ is directed and is given in Fig.~8 \emph{(omitted here; see original paper, p.~9089; directed edges $0 \to 1$, $0 \to 3$, $1 \to 2$, $2 \to 3$)}. Note that it has a directed spanning tree. This topology can be described by the following matrix
+\[
+H = \begin{pmatrix} 1 & 0 & 0 \\ -1 & 1 & 0 \\ 0 & -1 & 2 \end{pmatrix}.
+\]
+
+Neighboring agents exchange local information regularly at each sampling time (i.e.\ the time step $h$ is $0.1\text{ s}$) except when an interruption of communication occurs. Similarly to Section~5, the time domain is modeled as an i.i.d.\ discrete stochastic time scale generated by the probability mass function~\eqref{eq:4} with $h = 0.1$, $p = 5/6$ and $g(\mu)$ the discrete uniform distribution over the values $\{0.2, 0.3, \dots, 1.1\}$.
+
+The objective is to design the control gain matrix $K = (k_1, k_2)$ in the distributed control laws $u_i$, $i = 1, \dots, N$ such that the multi-agent system~\eqref{eq:5} achieves global mean-square exponential consensus in spite of the presence of interruption of communication in the $Y$-direction.
+
+Based on Corollary~\ref{cor:1}, we generate the region of mean-square exponential stability in the $k_1$--$k_2$ plane with different decay rates. The corresponding result is shown in Fig.~9 \emph{(omitted here; see original paper, p.~9090)}. For comparison, we also plot the region of exponential stability in the $k_1$--$k_2$ plane with different decay rates using the deterministic framework~\cite{ref22} and considering the maximum time of the communication failures, i.e.\ $1.1\text{ s}$. We note that the region in (b) is a subset of the region depicted in (a). From this Figure, it is clear that contrary to the deterministic framework, the proposed scheme leads to less restrictive condition. Further, we can allow for distributions with unbounded graininess contrary to many existing works.
+
+For the experiments, we select the control gain as $k_1 = 1$ and $k_2 = 1$. This controller yields mean-square exponential stability of the error dynamics with a decay rate of at least $\alpha = 0.4$. Note that the chosen gain matrix would not be a stabilizing gain matrix in the deterministic framework according to Fig.~9.
+
+The initial configuration of the robots are $x_0(0) = (1, 1)^T$, $x_1(0) = (2, 2)^T$, $x_2(0) = (1.5, 1.5)^T$ and $x_3(0) = (0, 0)^T$. Fig.~10 \emph{(omitted here; see original paper, p.~9090)} shows the time evolution of the mobile robots on the $XY$ plane, which are straight lines. The dash lines depict the position of the leader at some discrete time. It can be seen that the consensus in spite of the presence of interruption of communication is achieved in the $Y$-direction. All robots are at the end on the same line. Fig.~11 \emph{(omitted here; see original paper, p.~9091)} depicts the trajectories of the leader $x_0 = (x_{0,1}, x_{0,2})^T$ and of the three followers $x_i = (x_{i,1}, x_{i,2})^T$, $i = 1, 2, 3$. It is clear that since the initial position of the leader is $x_{0,1}(0) = 1$, agents~$1$ and~$2$ (which have initial position $x_{1,\corr{1}}(0) = 2$\corr{,} $x_{2,\corr{1}}(0) = 1.5$, resp.) must have negative velocity to track the leader. Fig.~12 \emph{(omitted here; see original paper, p.~9091)} shows the tracking errors $e_i = (e_{i,1}, e_{i,2})^T = x_i - x_0$, both in terms of position error and velocity error. In spite of measurement noise and uncertainties (due to time delays, quantization, etc.), it is worth noting that the consensus is achieved since the tracking errors converge to zero. The time intervals between transmission of local information between agents is presented in Fig.~13 \emph{(omitted here; see original paper, p.~9092)}. One can see that several interruptions appear. Despite intermittent information transmissions, the leader follower consensus is achieved.
+
+\section{Conclusion}
+
+We developed a decentralized consensus protocol for the leader--follower consensus problem for a multi-agent system where the times that information is exchanged form a non-uniform discrete stochastic time scale. We modeled the tracking error dynamics as a $\mu$-varying linear system on a discrete stochastic time scale. We derived some necessary and sufficient conditions to design the control gain matrix which achieves mean-square exponential consensus with a desired decay rate using only the network topology, the agent dynamics, and the statistics of the time steps. Compared to existing methods based on Markov chain, which usually assumes finitely many states for the sake of the transition matrix, we allow for the set of possible time steps to be uncountable. We also do not require a maximum bound on the time step. We demonstrated the effectiveness of the method experimentally. In a future work, we will extend this work to some classes of semilinear multi-agent systems, i.e.\ linear multi-agent systems with unknown nonlinear inherent dynamics. Furthermore, the case of switching topologies will be also investigated.
+
+\begin{thebibliography}{44}
+\bibitem{ref1} R.~Olfati-Saber, Flocking for multi-agent dynamic systems: algorithms and theory, IEEE Trans.\ Autom.\ Control 51 (3) (2006) 401--420.
+\bibitem{ref2} H.~Atrianfar, M.~Haeri, Adaptive flocking control of nonlinear multi-agent systems with directed switching topologies and saturation constraints, J.\ Frankl.\ Inst.\ 350 (6) (2013) 1545--1561.
+\bibitem{ref3} M.~Defoort, T.~Floquet, A.~Kokosy, W.~Perruquetti, Sliding-mode formation control for cooperative autonomous mobile robots, IEEE Trans.\ Ind.\ Electron.\ 55 (11) (2008) 3944--3953.
+\bibitem{ref4} M.~Maghenem, A.~Lor\'ia, E.~Panteley, Formation-tracking control of autonomous vehicles under relaxed persistency of excitation conditions, IEEE Trans.\ Control Syst.\ Technol.\ 26 (5) (2018) 1860--1865.
+\bibitem{ref5} Y.~Dong, Y.~Su, Y.~Liu, S.~Xu, An internal model approach for multi-agent rendezvous and connectivity preservation with nonlinear dynamics, Automatica 89 (2018) 300--307.
+\bibitem{ref6} Z.-G.~Wu, J.H.~Park, H.~Su, B.~Song, J.~Chu, Exponential synchronization for complex dynamical networks with sampled-data, J.\ Frankl.\ Inst.\ 349 (9) (2012) 2735--2749.
+\bibitem{ref7} Y.~Hu, Z.~Jin, S.~Qi, C.~Sun, Estimation fusion for networked systems with multiple asynchronous sensors and stochastic packet dropouts, J.\ Frankl.\ Inst.\ 354 (1) (2017) 145--159.
+\bibitem{ref8} W.~Ren, R.W.~Beard, Distributed Consensus in Multi-vehicle Cooperative Control, Springer, 2008.
+\bibitem{ref9} W.~Yu, G.~Wen, G.~Chen, J.~Cao, Distributed Cooperative Control of Multi-agent Systems, John Wiley \& Sons, 2017.
+\bibitem{ref10} W.~Ren, R.W.~Beard, Consensus seeking in multiagent systems under dynamically changing interaction topologies, IEEE Trans.\ Autom.\ Control 50 (5) (2005) 655--661.
+\bibitem{ref11} Z.~Zuo, B.~Tian, M.~Defoort, Z.~Ding, Fixed-time consensus tracking for multiagent systems with high-order integrator dynamics, IEEE Trans.\ Autom.\ Control 63 (2) (2018) 563--570.
+\bibitem{ref12} P.~Lin, Y.~Jia, Consensus of second-order discrete-time multi-agent systems with nonuniform time-delays and dynamically changing topologies, Automatica 45 (9) (2009) 2154--2158.
+\bibitem{ref13} Y.~Su, J.~Huang, Two consensus problems for discrete-time multi-agent systems with switching network topology, Automatica 48 (9) (2012) 1988--1997.
+\bibitem{ref14} Y.~Gao, J.~Ma, M.~Zuo, T.~Jiang, J.~Du, Consensus of discrete-time second-order agents with time-varying topology and time-varying delays, J.\ Frankl.\ Inst.\ 349 (8) (2012) 2598--2608.
+\bibitem{ref15} Y.~Cao, Y.~Sun, X.-J.~Xie, Explicit condition for consensus of third-order discrete-time multi-agent systems without accelerated velocity measurements, J.\ Frankl.\ Inst.\ 354 (12) (2017) 5056--5066.
+\bibitem{ref16} Y.~Gao, L.~Wang, Asynchronous consensus of continuous-time multi-agent systems with intermittent measurements, Int.\ J.\ Control 83 (3) (2010) 552--562.
+\bibitem{ref17} G.~Wen, Z.~Duan, W.~Yu, G.~Chen, Consensus in multi-agent systems with communication constraints, Int.\ J.\ Robust Nonlinear Control 22 (2) (2012) 170--182.
+\bibitem{ref18} N.~Huang, Z.~Duan, Y.~Zhao, Leader-following consensus of second-order non-linear multi-agent systems with directed intermittent communication, IET Control Theory Appl.\ 8 (10) (2014) 782--795.
+\bibitem{ref19} Q.~Song, F.~Liu, G.~Wen, J.~Cao, X.~Yang, Distributed position-based consensus of second-order multiagent systems with continuous/intermittent communication, IEEE Trans.\ Cybern.\ 47 (8) (2017) 1860--1871.
+\bibitem{ref20} G.~Wen, Z.~Duan, G.~Chen, W.~Yu, Consensus tracking of multi-agent systems with Lipschitz-type node dynamics and switching topologies, IEEE Trans.\ Circuits Syst.\ I: Regul.\ Pap.\ 61 (2) (2014) 499--511.
+\bibitem{ref21} Y.~Cao, L.~Zhang, C.~Li, M.Z.Q.~Chen, Observer-based consensus tracking of nonlinear agents in hybrid varying directed topology, IEEE Trans.\ Cybern.\ 47 (8) (2017) 2212--2222.
+\bibitem{ref22} F.~Taousser, M.~Defoort, M.~Djemai, Consensus for linear multi-agent system with intermittent information transmissions using the time-scale theory, Int.\ J.\ Control 89 (1) (2016) 210--220.
+\bibitem{ref23} C.W.~Wu, Synchronization and convergence of linear dynamics in random directed networks, IEEE Trans.\ Autom.\ Control 51 (7) (2006) 1207--1210.
+\bibitem{ref24} Z.~Lin, J.~Hou, G.~Yan, C.B.~Yu, Reach almost sure consensus with only group information, Automatica 52 (2015) 283--289.
+\bibitem{ref25} H.~Li, X.~Liao, T.~Huang, W.~Zhu, Y.~Liu, Second-order global consensus in multiagent networks with random directional link failure, IEEE Trans.\ Neural Netw.\ Learn.\ Syst.\ 26 (3) (2015) 565--575.
+\bibitem{ref26} H.~Zhao, Leader-following consensus of data-sampled multi-agent systems with stochastic switching topologies, Neurocomputing 167 (2015) 172--178.
+\bibitem{ref27} H.~Zhao, J.H.~Park, Y.~Zhang, H.~Shen, Distributed output feedback consensus of discrete-time multi-agent systems, Neurocomputing 138 (2014) 86--91.
+\bibitem{ref28} H.~Rezaee, F.~Abdollahi, Discrete-time consensus strategy for a class of high-order linear multiagent systems under stochastic communication topologies, J.\ Frankl.\ Inst.\ 354 (9) (2017) 3690--3705.
+\bibitem{ref29} S.~Hilger, Ein Ma\ss kettenkalk\"ul mit Anwendung auf Zentrumsmannigfaltigkeiten, Ph.D.\ thesis, Universit\"at W\"urzburg, 1989.
+\bibitem{ref30} M.~Bohner, A.~Peterson, Dynamic Equations on Time Scales: An Introduction with Applications, Birkh\"auser, 2001.
+\bibitem{ref31} A.A.~Martynyuk, Stability Theory for Dynamic Equations on Time Scales, Springer, 2016.
+\bibitem{ref32} C.~P\"otzsche, S.~Siegmund, F.~Wirth, A spectral characterization of exponential stability for linear time-invariant systems on time scales, Discrete Contin.\ Dyn.\ Syst.\ -- A 9 (5) (2003) 1223--1241.
+\bibitem{ref33} T.S.~Doan, A.~Kalauch, S.~Siegmund, F.R.~Wirth, Stability radii for positive linear time-invariant systems on time scales, Syst.\ Control Lett.\ 59 (3--4) (2010) 173--179.
+\bibitem{ref34} S.V.~Babenko, A.A.~Martynyuk, Nonlinear dynamic inequalities and stability quasilinear systems on time scales, IFAC-PapersOnLine 50 (1) (2017) 14879--14883.
+\bibitem{ref35} F.Z.~Taousser, M.~Defoort, M.~Djemai, Stability analysis of a class of uncertain switched systems on time scale using Lyapunov functions, Nonlinear Anal.: Hybrid Syst.\ 16 (2015) 13--23.
+\bibitem{ref36} Z.~Bartosiewicz, E.~Piotrowska, On stabilisability of nonlinear systems on time scales, Int.\ J.\ Control 86 (1) (2013) 139--145.
+\bibitem{ref37} B.B.~Nasser, K.~Boukerrioua, M.~Defoort, M.~Djemai, M.A.~Hammami, State feedback stabilization of a class of uncertain nonlinear systems on non-uniform time domains, Syst.\ Control Lett.\ 97 (2016) 18--26.
+\bibitem{ref38} M.~Bohner, N.~Wintz, The Kalman filter for linear systems on time scales, J.\ Math.\ Anal.\ Appl.\ 406 (2) (2013) 419--436.
+\bibitem{ref39} Z.~Bartosiewicz, E.~Paw{\l}uszewicz, Realizations of nonlinear control systems on time scales, IEEE Trans.\ Autom.\ Control 53 (2) (2008) 571--575.
+\bibitem{ref40} J.~Shen, J.~Cao, Consensus of multi-agent systems on time scales, IMA J.\ Math.\ Control Inf.\ 29 (4) (2012) 507--517.
+\bibitem{ref41} S.~Babenko, M.~Defoort, M.~Djemai, S.~Nicaise, On the consensus tracking investigation for multi-agent systems on time scale via matrix-valued Lyapunov functions, Automatica 97 (2018) 316--326.
+\bibitem{ref42} Z.~Huang, J.~Cao, Y.N.~Raffoul, Hilger-type impulsive differential inequality and its application to impulsive synchronization of delayed complex networks on time scales, Sci.\ China Inf.\ Sci.\ 61 (2018) art.\ no.\ 78201.
+\bibitem{ref43} D.~Poulsen, J.~Davis, I.~Gravagne, Mean square stability for systems on stochastically generated discrete time scales, Nonlinear Anal.: Hybrid Syst.\ 31 (2019) 41--55.
+\bibitem{ref44} H.~Abou-Kandil, G.~Freiling, V.~Ionescu, G.~Jank, Matrix Riccati Equations in Control and Systems Theory, Springer, 2003.
+\end{thebibliography}
+
+\end{document}
